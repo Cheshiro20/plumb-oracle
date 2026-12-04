@@ -2,6 +2,8 @@
 
 An optimistic oracle for yes/no questions in which the markets pay for their own security.
 
+Live: https://plumb-oracle.vercel.app, running against the Base Sepolia test network. Without a browser wallet the site is read-only.
+
 "Plumb" is a working name. It is easy to change: the name appears in `web/src/components` and in the token contract.
 
 ## The problem
@@ -104,7 +106,7 @@ cd contracts && npx hardhat run scripts/seed-testnet.ts --network baseSepolia
 
 The deploy script writes the addresses to `contracts/deployments/` and `web/src/chain/deployments/`. Commit both.
 
-3. On Vercel, import the repository and set the root directory to `web`. A production build uses the public test deployment recorded in `web/src/chain/deployments/` by default, so no environment variables are needed. Set `NEXT_PUBLIC_CHAIN_ID` only to pick between several, and `NEXT_PUBLIC_RPC_URL` to use your own endpoint.
+3. On Vercel, import the repository and set the root directory to `web`, or run `npx vercel deploy --prod` from `web/`. `web/vercel.json` tells Vercel the app is Next.js. A production build uses the public test deployment recorded in `web/src/chain/deployments/` by default, so no environment variables are needed. Set `NEXT_PUBLIC_CHAIN_ID` only to pick between several, and `NEXT_PUBLIC_RPC_URL` to use your own endpoint.
 
 On a public network the visitor's own browser wallet signs. Without a wallet the site is read-only: the dashboard and the calculator work, the buttons do not.
 
