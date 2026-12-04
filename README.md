@@ -45,6 +45,20 @@ web/         Next.js app: dashboard, market pages, staking, calculator
 | `Markets` | Demo yes/no pool markets that enforce the cap and pay the fee |
 | `PlumbToken`, `TestUSD`, `TokenPriceFeed` | The staked token, a test stablecoin, and the token's price |
 
+## Deployed on Base Sepolia
+
+Chain ID 84532, deployed 2026-12-04 with the two-minute demo clocks.
+
+| Contract | Address |
+|---|---|
+| `Markets` | [`0x1E2E11786B99A381DC7656ecEa241B083a5862e9`](https://sepolia.basescan.org/address/0x1E2E11786B99A381DC7656ecEa241B083a5862e9) |
+| `Oracle` | [`0xb93186f26c3832235E4f3e99b185a987b55F7dC6`](https://sepolia.basescan.org/address/0xb93186f26c3832235E4f3e99b185a987b55F7dC6) |
+| `Court` | [`0xe962dB9EC1D9EB0CA35D882d38ECcFA613d988a7`](https://sepolia.basescan.org/address/0xe962dB9EC1D9EB0CA35D882d38ECcFA613d988a7) |
+| `SecurityModel` | [`0xAE6C6a630d1aCEeD2759Bd52A3eBd9d29a004D3C`](https://sepolia.basescan.org/address/0xAE6C6a630d1aCEeD2759Bd52A3eBd9d29a004D3C) |
+| `PlumbToken` | [`0x9f5f1f1819cf4DB17B934b74814f2A10424B2Bd6`](https://sepolia.basescan.org/address/0x9f5f1f1819cf4DB17B934b74814f2A10424B2Bd6) |
+| `TestUSD` | [`0x1300f9b8C01453c21cbD59F2Da187D3Fa05EEfAB`](https://sepolia.basescan.org/address/0x1300f9b8C01453c21cbD59F2Da187D3Fa05EEfAB) |
+| `TokenPriceFeed` | [`0x21576851Ed660b0D7ddAc46c64d8C5FfC3a83ec5`](https://sepolia.basescan.org/address/0x21576851Ed660b0D7ddAc46c64d8C5FfC3a83ec5) |
+
 ## Run it locally
 
 Needs Node 20 or later.

@@ -5,7 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { BaseError, ContractFunctionRevertedError, erc20Abi, maxUint256, type Abi, type Address } from "viem";
 import { useActors } from "./actors";
 import { publicClient } from "./clients";
-import { chain } from "./config";
+import { chain, PICK_ACTOR } from "./config";
 
 /** One contract call. */
 export interface Call {
@@ -65,7 +65,7 @@ export function TxProvider({ children }: { children: React.ReactNode }) {
         setNotices((n) => [...n.filter((x) => x.id !== id), { id, kind, text }].slice(-4));
       const signer = wallet();
       if (!signer || !actor) {
-        put("failed", "Choose an account before sending a transaction.");
+        put("failed", `${PICK_ACTOR} before sending a transaction.`);
         return false;
       }
       setBusy(label);
@@ -74,7 +74,11 @@ export function TxProvider({ children }: { children: React.ReactNode }) {
         const run = async (c: Call) => {
           // Simulate first, so a refusal comes back with the contract's reason and costs nothing.
           const { request } = await publicClient.simulateContract({ ...c, account: signer.account } as never);
-          const hash = await signer.client.writeContract({ ...(request as object), chain } as never);
+          // A call that touches a market may or may not have to pay the security fee, depending on
+          // what happens between this estimate and the block it lands in. Leave room for both paths.
+          const estimated = await publicClient.estimateContractGas({ ...c, account: signer.account } as never);
+          const gas = (estimated * 3n) / 2n + 120_000n;
+          const hash = await signer.client.writeContract({ ...(request as object), gas, chain } as never);
           const receipt = await publicClient.waitForTransactionReceipt({ hash });
           if (receipt.status !== "success") throw new Error("The transaction was mined but reverted.");
         };

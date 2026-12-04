@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { courtAbi, plumbTokenAbi, testUSDAbi, tokenPriceFeedAbi } from "@/chain/abis";
 import { useActors } from "@/chain/actors";
-import { addresses, deployer, params, PROTOCOL_FEE_BPS } from "@/chain/config";
+import { addresses, deployer, params, PICK_ACTOR, PROTOCOL_FEE_BPS } from "@/chain/config";
 import { liveMarket, useChainNow, useSnapshot } from "@/chain/hooks";
 import { STATUS } from "@/chain/snapshot";
 import { useTx } from "@/chain/tx";
@@ -71,7 +71,7 @@ export function CourtPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title={actor ? `${who === "You" ? "Your" : `${who}'s`} stake` : "Stake"}>
           {!a ? (
-            <p className="text-sm text-ink-2">Choose an account to stake.</p>
+            <p className="text-sm text-ink-2">{PICK_ACTOR} to stake.</p>
           ) : (
             <>
               <dl className="mb-5">

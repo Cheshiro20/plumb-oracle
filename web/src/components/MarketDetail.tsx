@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import { encodeAbiParameters, keccak256, toHex, type Address, type Hex } from "viem";
 import { courtAbi, marketsAbi, oracleAbi } from "@/chain/abis";
 import { useActors } from "@/chain/actors";
-import { addresses, BOND_BPS, chainId, MAX_ROUNDS, NO, params, RESOLUTION_REWARD, VOID, YES } from "@/chain/config";
+import { addresses, BOND_BPS, chainId, MAX_ROUNDS, NO, params, PICK_ACTOR, RESOLUTION_REWARD, VOID, YES } from "@/chain/config";
 import { curve, liveMarket, useChainNow, useSnapshot } from "@/chain/hooks";
 import { REQUEST, STATUS, type DisputeView, type MarketView, type Snapshot } from "@/chain/snapshot";
 import { useTx } from "@/chain/tx";
@@ -227,7 +227,7 @@ function PositionCard({ m }: { m: MarketView }) {
   if (!actor) {
     return (
       <Card title="Your position">
-        <p className="text-sm text-ink-2">Choose an account to see its bets.</p>
+        <p className="text-sm text-ink-2">{PICK_ACTOR} to see its bets.</p>
       </Card>
     );
   }
@@ -446,8 +446,7 @@ function Vote({ d, s, now, proposed, proposer, disputer }: { d: DisputeView; s: 
           {!actor || !s.account || s.account.shares === 0n ? (
             phase === "tally" ? null : (
               <p className="text-sm text-ink-2">
-                {actor ? `${actor.name} has no stake, so cannot vote.` : "Choose an account that has stake to vote."} Switch to a
-                staker to take part.
+                {actor ? `${actor.name} has no stake, so cannot vote.` : `${PICK_ACTOR} that has stake to vote.`}
               </p>
             )
           ) : phase === "commit" ? (
