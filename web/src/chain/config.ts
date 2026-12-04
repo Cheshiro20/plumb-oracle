@@ -3,8 +3,11 @@ import { baseSepolia, hardhat, polygonAmoy } from "viem/chains";
 import { deployments } from "./deployments";
 
 /**
- * Which chain the app talks to. Set NEXT_PUBLIC_CHAIN_ID (and optionally NEXT_PUBLIC_RPC_URL)
- * at build time; the default is the local Hardhat chain.
+ * Which chain the app talks to.
+ *
+ * NEXT_PUBLIC_CHAIN_ID decides, when it is set at build time. Without it, a development server
+ * uses the local Hardhat chain and a production build uses the public test deployment, so the
+ * hosted site needs no configuration. NEXT_PUBLIC_RPC_URL optionally overrides the endpoint.
  */
 const CHAINS: Record<number, Chain> = {
   [hardhat.id]: hardhat,
@@ -28,7 +31,13 @@ interface DeploymentRecord {
   params: Record<string, string>;
 }
 
-export const chainId = Number(process.env.NEXT_PUBLIC_CHAIN_ID ?? hardhat.id);
+const publicDeployments = Object.keys(deployments)
+  .map(Number)
+  .filter((id) => id !== hardhat.id);
+const defaultChainId =
+  process.env.NODE_ENV === "production" && publicDeployments.length > 0 ? publicDeployments[0] : hardhat.id;
+
+export const chainId = Number(process.env.NEXT_PUBLIC_CHAIN_ID ?? defaultChainId);
 export const chain: Chain = CHAINS[chainId] ?? hardhat;
 export const rpcUrl = process.env.NEXT_PUBLIC_RPC_URL ?? DEFAULT_RPC[chainId] ?? DEFAULT_RPC[hardhat.id];
 export const isLocal = chainId === hardhat.id;
