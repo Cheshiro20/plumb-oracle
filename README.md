@@ -37,6 +37,7 @@ Two smaller changes: the bond for proposing or disputing an answer is 0.5% of th
 ```
 contracts/   Solidity, Hardhat, tests, deploy and seed scripts
 web/         Next.js app: dashboard, market pages, staking, calculator
+analysis/    The three rules applied to Polymarket's real open interest
 ```
 
 | Contract | What it does |
@@ -46,6 +47,22 @@ web/         Next.js app: dashboard, market pages, staking, calculator
 | `Oracle` | Propose, dispute, settle; bonds scaled to the money at stake |
 | `Markets` | Demo yes/no pool markets that enforce the cap and pay the fee |
 | `PlumbToken`, `TestUSD`, `TokenPriceFeed` | The staked token, a test stablecoin, and the token's price |
+
+## What it would cost on real markets
+
+`analysis/fees_on_polymarket.py` applies the cap and the fee curve to a snapshot of Polymarket's open interest taken on 5 December 2026 (\$319M across its open markets) and solves for the stake the fees would support.
+
+```bash
+python3 analysis/fees_on_polymarket.py
+```
+
+| Return stakers ask | Stake supported | Cap per market | Fees per year | Average rate |
+|---|---|---|---|---|
+| 10% | $64.6M | $28.0M | $7.2M | 2.3% |
+| 15% | $53.5M | $23.2M | $8.9M | 2.8% |
+| 20% | $50.2M | $21.8M | $11.2M | 3.5% |
+
+For scale, all staked UMA was worth \$3.4M that day. The table holds open interest fixed, which a fee would not, and it covers each market against an attack on that market alone. Covering all open interest at once would take \$737M of stake.
 
 ## Deployed on Base Sepolia
 
