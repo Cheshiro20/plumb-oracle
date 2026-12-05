@@ -43,7 +43,7 @@ export const rpcUrl = process.env.NEXT_PUBLIC_RPC_URL ?? DEFAULT_RPC[chainId] ??
 export const isLocal = chainId === hardhat.id;
 
 /** What to ask of a visitor nobody is signing for yet. */
-export const PICK_ACTOR = isLocal ? "Choose an account" : "Connect a wallet";
+export const PICK_ACTOR = isLocal ? "Choose an account" : "Start a demo wallet";
 
 const record = (deployments as unknown as Record<number, DeploymentRecord | undefined>)[chainId];
 

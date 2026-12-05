@@ -1,16 +1,17 @@
 "use client";
 
-import { use, useState, type ReactNode } from "react";
+import { use, useEffect, useRef, useState, type ReactNode } from "react";
 import { browser } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
+import { plumbTokenAbi, testUSDAbi } from "@/chain/abis";
 import { ActorsProvider, useActors } from "@/chain/actors";
 import { testClient } from "@/chain/clients";
-import { chain, chainId, isDeployed, isLocal, rpcUrl } from "@/chain/config";
+import { addresses, chain, chainId, isDeployed, isLocal, rpcUrl } from "@/chain/config";
 import { useChainNow, useSnapshot } from "@/chain/hooks";
 import { TxProvider, useTx } from "@/chain/tx";
-import { shortAddress } from "@/lib/format";
+import { shortAddress, tokens, usd } from "@/lib/format";
 import { Button } from "./ui";
 
 /** Providers plus the page frame. Rendered only in the browser: every figure comes from a chain. */
@@ -70,7 +71,7 @@ function Frame({ children }: { children: ReactNode }) {
             <ActorPicker />
           </div>
         </div>
-        {isLocal && <ClockBar />}
+        {isLocal ? <ClockBar /> : isDeployed && <WalletBar />}
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8">
@@ -114,7 +115,8 @@ function Problem({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function ActorPicker() {
-  const { actors, actor, select, connect, hasInjected } = useActors();
+  const { actors, actor, select, startDemo, connect, leave, hasInjected } = useActors();
+  const { notify } = useTx();
   if (isLocal) {
     return (
       <label className="flex min-w-0 flex-1 items-center gap-2 text-sm">
@@ -133,9 +135,82 @@ function ActorPicker() {
       </label>
     );
   }
-  if (actor) return <span className="font-mono text-sm">{shortAddress(actor.address)}</span>;
-  if (!hasInjected) return <span className="text-sm text-ink-2">Install a browser wallet to take part</span>;
-  return <Button onClick={() => void connect()}>Connect wallet</Button>;
+  if (actor) {
+    return (
+      <span className="flex min-w-0 items-center gap-2 whitespace-nowrap text-sm">
+        <span className="text-ink-2">{actor.kind === "demo" ? "Demo wallet" : "Your wallet"}</span>
+        <span className="font-mono">{shortAddress(actor.address)}</span>
+        <button type="button" onClick={leave} className="text-ink-2 underline underline-offset-4 hover:text-ink">
+          leave
+        </button>
+      </span>
+    );
+  }
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <Button onClick={startDemo}>Try a demo wallet</Button>
+      {hasInjected && (
+        <Button
+          variant="secondary"
+          onClick={() => void connect().catch((e: unknown) => notify("failed", e instanceof Error ? e.message : "The wallet did not connect."))}
+        >
+          Connect wallet
+        </Button>
+      )}
+    </span>
+  );
+}
+
+/**
+ * Public test networks only. Says how to take part, and gives a new demo wallet its test tokens
+ * so that a visitor's first step is a bet and not a faucet.
+ */
+function WalletBar() {
+  const { actor } = useActors();
+  const { data } = useSnapshot();
+  const { send, busy } = useTx();
+  const account = data?.account && actor && data.account.address === actor.address ? data.account : undefined;
+  const fundedFor = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (actor?.kind !== "demo" || !account || busy !== null) return;
+    if (account.faucetClaimed || account.usd > 0n || fundedFor.current === actor.address) return;
+    fundedFor.current = actor.address;
+    void (async () => {
+      const minted = await send("Get 10,000 test dollars", {
+        address: addresses.usd,
+        abi: testUSDAbi,
+        functionName: "mint",
+        args: [actor.address, 10_000_000_000n],
+      });
+      if (minted) await send("Get 1,000 PLMB", { address: addresses.token, abi: plumbTokenAbi, functionName: "claimFaucet" });
+    })();
+  }, [actor, account, busy, send]);
+
+  return (
+    <div className="border-t border-hairline bg-plane">
+      <p className="mx-auto max-w-6xl px-5 py-2 text-xs text-ink-2">
+        {!actor ? (
+          <>
+            You are looking at live contracts on the {chain.name} test network. To bet, stake or vote, start a demo
+            wallet at the top right: nothing to install, and it comes with test tokens.
+          </>
+        ) : (
+          <>
+            {actor.kind === "demo" ? "This demo wallet's key is kept in this browser and holds test tokens only. " : ""}
+            {account ? (
+              <>
+                It holds <span className="font-medium tabular-nums text-ink">{usd(account.usd)}</span> in test dollars and{" "}
+                <span className="font-medium tabular-nums text-ink">{tokens(account.token)} PLMB</span>.
+              </>
+            ) : (
+              "Reading its balances…"
+            )}
+          </>
+        )}
+      </p>
+    </div>
+  );
 }
 
 const JUMPS: { label: string; seconds: number }[] = [

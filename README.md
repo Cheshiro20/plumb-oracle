@@ -2,7 +2,7 @@
 
 An optimistic oracle for yes/no questions in which the markets pay for their own security.
 
-Live: https://plumb-oracle.vercel.app, running against the Base Sepolia test network. Without a browser wallet the site is read-only.
+Live: https://plumb-oracle.vercel.app, running against the Base Sepolia test network. Press "Try a demo wallet" at the top right to bet, stake and vote with test tokens. Nothing needs installing.
 
 "Plumb" is a working name. It is easy to change: the name appears in `web/src/components` and in the token contract.
 
@@ -106,8 +106,17 @@ cd contracts && npx hardhat run scripts/seed-testnet.ts --network baseSepolia
 
 The deploy script writes the addresses to `contracts/deployments/` and `web/src/chain/deployments/`. Commit both.
 
-3. On Vercel, import the repository and set the root directory to `web`, or run `npx vercel deploy --prod` from `web/`. `web/vercel.json` tells Vercel the app is Next.js. A production build uses the public test deployment recorded in `web/src/chain/deployments/` by default, so no environment variables are needed. Set `NEXT_PUBLIC_CHAIN_ID` only to pick between several, and `NEXT_PUBLIC_RPC_URL` to use your own endpoint.
+3. On Vercel, import the repository and set the root directory to `web`, or run `npx vercel deploy --prod` from `web/`. `web/vercel.json` tells Vercel the app is Next.js. A production build uses the public test deployment recorded in `web/src/chain/deployments/` by default. Set `NEXT_PUBLIC_CHAIN_ID` only to pick between several, and `NEXT_PUBLIC_RPC_URL` to use your own endpoint.
 
-On a public network the visitor's own browser wallet signs. Without a wallet the site is read-only: the dashboard and the calculator work, the buttons do not.
+4. For demo wallets, make a second throwaway wallet, send it a little test ETH, and set its private key as `FAUCET_PRIVATE_KEY` in the Vercel project (and in `web/.env.local` to try it locally). It only ever holds test ETH. Without it the site still works for visitors who connect their own wallet.
+
+### How a visitor signs on a public network
+
+- **Demo wallet.** The app makes a key in the visitor's browser and keeps it in local storage. The `/api/gas` route sends it enough test ETH for a session of transactions, and the app then mints it 10,000 test dollars and claims 1,000 PLMB. This is for test tokens only: a key in local storage is not how real funds should be held.
+- **Their own wallet.** "Connect wallet" appears when the browser has one. The visitor needs their own Base Sepolia ETH for gas.
+
+What a visitor cannot do alone on the hosted site is decide a disputed answer. All but a sliver of the stake belongs to the deploy wallet, a vote needs more than 65% of the stake, and so a dispute that the deploy wallet does not vote in ends void after three rounds and refunds everyone. The local chain, with its three stakers and its clock buttons, is the place to show a dispute from start to finish.
+
+The gas route limits how often one caller can ask, but the limit is kept in memory and is a courtesy. The real ceiling is the test ETH in the gas wallet; when it runs out, demo wallets stop working until it is refilled.
 
 `PLUMB_CLOCKS=realistic` before the deploy command uses UMA's clocks (two hours to dispute, a day each to commit and reveal, seven days to leave) instead of two-minute ones.

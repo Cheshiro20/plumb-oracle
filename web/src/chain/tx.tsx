@@ -5,7 +5,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { BaseError, ContractFunctionRevertedError, erc20Abi, maxUint256, type Abi, type Address } from "viem";
 import { useActors } from "./actors";
 import { publicClient } from "./clients";
-import { chain, PICK_ACTOR } from "./config";
+import { chain, isLocal, PICK_ACTOR } from "./config";
+import { ensureGas } from "./gas";
 
 /** One contract call. */
 export interface Call {
@@ -33,6 +34,8 @@ interface TxValue {
   send: (label: string, call: Call, allowance?: Allowance) => Promise<boolean>;
   /** Label of the transaction in flight, if any. */
   busy: string | null;
+  /** Show a message that is not about a transaction, such as a wallet that would not connect. */
+  notify: (kind: Notice["kind"], text: string) => void;
   notices: Notice[];
   dismiss: (id: number) => void;
 }
@@ -58,6 +61,11 @@ export function TxProvider({ children }: { children: React.ReactNode }) {
 
   const dismiss = useCallback((id: number) => setNotices((n) => n.filter((x) => x.id !== id)), []);
 
+  const notify = useCallback((kind: Notice["kind"], text: string) => {
+    const id = nextId.current++;
+    setNotices((n) => [...n, { id, kind, text }].slice(-4));
+  }, []);
+
   const send = useCallback(
     async (label: string, call: Call, allowance?: Allowance) => {
       const id = nextId.current++;
@@ -79,9 +87,16 @@ export function TxProvider({ children }: { children: React.ReactNode }) {
           const estimated = await publicClient.estimateContractGas({ ...c, account: signer.account } as never);
           const gas = (estimated * 3n) / 2n + 120_000n;
           const hash = await signer.client.writeContract({ ...(request as object), gas, chain } as never);
-          const receipt = await publicClient.waitForTransactionReceipt({ hash });
+          // A public endpoint is several nodes; a second confirmation lets them all catch up
+          // before the next read. The local chain mines one block per transaction and no more.
+          const receipt = await publicClient.waitForTransactionReceipt({ hash, confirmations: isLocal ? 1 : 2 });
           if (receipt.status !== "success") throw new Error("The transaction was mined but reverted.");
         };
+
+        if (actor.kind === "demo") {
+          await ensureGas(actor.address, () => put("pending", `${label}: getting test ETH for gas first…`));
+          put("pending", `${label}…`);
+        }
 
         if (allowance && allowance.amount > 0n) {
           const current = await publicClient.readContract({
@@ -117,7 +132,7 @@ export function TxProvider({ children }: { children: React.ReactNode }) {
     [wallet, actor, queryClient, dismiss],
   );
 
-  const value = useMemo(() => ({ send, busy, notices, dismiss }), [send, busy, notices, dismiss]);
+  const value = useMemo(() => ({ send, busy, notify, notices, dismiss }), [send, busy, notify, notices, dismiss]);
   return <TxContext.Provider value={value}>{children}</TxContext.Provider>;
 }
 
